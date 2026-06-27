@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理画面 - コーヒーフレンズ</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --dark: #1a0a00; --mid: #3d1a00; --accent: #6b3a2a; --gold: #f4a832; --cream: #fdf6e3; }
+    body { background: #f5f0e8; font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif; min-height: 100vh; }
+    header { background: linear-gradient(135deg, var(--dark), var(--mid)); color: var(--cream); padding: 18px 28px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 20px; letter-spacing: 2px; }
+    .hdr-right { display: flex; align-items: center; gap: 12px; }
+    .logout-btn { background: rgba(255,255,255,.15); color: white; border: 1px solid rgba(255,255,255,.35); border-radius: 8px; padding: 6px 14px; font-size: 13px; cursor: pointer; font-family: inherit; }
+    #login-screen { display: flex; align-items: center; justify-content: center; min-height: calc(100vh - 60px); }
+    .login-box { background: white; border-radius: 18px; padding: 40px 36px; width: 340px; box-shadow: 0 4px 24px rgba(0,0,0,.1); text-align: center; }
+    .login-box h2 { font-size: 22px; color: var(--accent); margin-bottom: 6px; }
+    .login-box p { font-size: 13px; color: #aaa; margin-bottom: 28px; }
+    .login-box input { width: 100%; padding: 13px 16px; border: 2px solid #e0d5c5; border-radius: 10px; font-size: 16px; font-family: inherit; margin-bottom: 16px; outline: none; }
+    .login-box input:focus { border-color: var(--accent); }
+    .btn-primary { width: 100%; padding: 13px; background: linear-gradient(135deg, var(--accent), var(--mid)); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; font-family: inherit; }
+    .err-msg { color: #c0392b; font-size: 13px; margin-top: 10px; }
+    #main-screen { display: none; padding: 28px; max-width: 900px; margin: 0 auto; }
+    .stats-row { display: flex; gap: 16px; margin-bottom: 28px; }
+    .stat-card { background: white; border-radius: 14px; padding: 20px 24px; flex: 1; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+    .stat-card .num { font-size: 36px; font-weight: bold; color: var(--accent); }
+    .stat-card .lbl { font-size: 13px; color: #aaa; margin-top: 4px; }
+    .sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .sec-head h2 { font-size: 18px; color: var(--accent); }
+    .refresh-btn { background: var(--cream); border: 1px solid #ddd; border-radius: 8px; padding: 6px 14px; font-size: 13px; cursor: pointer; font-family: inherit; color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+    th { background: var(--accent); color: var(--cream); padding: 12px 16px; text-align: left; font-size: 13px; font-weight: normal; }
+    td { padding: 14px 16px; border-bottom: 1px solid #f0e8dc; font-size: 14px; color: #333; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fdf6e3; }
+    .pw-cell { font-family: monospace; font-size: 13px; color: #555; background: #f5f0e8; padding: 4px 10px; border-radius: 6px; display: inline-block; }
+    .send-btn { background: var(--gold); color: white; border: none; border-radius: 8px; padding: 6px 14px; font-size: 13px; cursor: pointer; font-family: inherit; }
+    .send-btn:hover { opacity: .88; }
+    .date-cell { font-size: 12px; color: #aaa; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+    .modal { background: white; border-radius: 20px; padding: 32px 28px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; }
+    .modal h3 { font-size: 18px; color: var(--accent); margin-bottom: 6px; }
+    .modal p { font-size: 13px; color: #aaa; margin-bottom: 20px; }
+    .char-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 20px; }
+    .char-opt { border: 2px solid #e8ddd0; border-radius: 12px; padding: 12px 10px; text-align: center; cursor: pointer; transition: all .15s; }
+    .char-opt:hover { border-color: var(--gold); }
+    .char-opt.picked { border-color: var(--gold); background: #fff8ec; }
+    .char-opt svg { width: 56px; height: 56px; }
+    .char-opt .cn { font-size: 12px; font-weight: bold; color: var(--accent); margin-top: 4px; }
+    .char-opt .cr { font-size: 11px; }
+    .modal-btns { display: flex; gap: 10px; }
+    .btn-cancel { flex: 1; padding: 12px; background: #f0e8e0; color: #666; border: none; border-radius: 10px; font-size: 15px; cursor: pointer; font-family: inherit; }
+    .btn-send { flex: 2; padding: 12px; background: linear-gradient(135deg, var(--gold), #e0901a); color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; font-family: inherit; }
+    .btn-send:disabled { opacity: .5; cursor: not-allowed; }
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 12px 24px; border-radius: 30px; font-size: 14px; display: none; z-index: 200; white-space: nowrap; }
+    .toast.ok { background: #27ae60; } .toast.err { background: #c0392b; }
+    .loading-row td { text-align: center; color: #aaa; padding: 32px; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>☕ コーヒーフレンズ 管理画面</h1>
+  <div class="hdr-right" id="admin-info" style="display:none">
+    <span style="font-size:13px;opacity:.7">管理者ログイン中</span>
+    <button class="logout-btn" onclick="adminLogout()">ログアウト</button>
+  </div>
+</header>
+
+<div id="login-screen">
+  <div class="login-box">
+    <h2>🔐 管理者ログイン</h2>
+    <p>管理者パスワードを入力してください</p>
+    <input type="password" id="admin-pass" placeholder="パスワード" onkeydown="if(event.key==='Enter')adminLogin()">
+    <button class="btn-primary" onclick="adminLogin()">ログイン</button>
+    <div class="err-msg" id="login-err"></div>
+  </div>
+</div>
+
+<div id="main-screen">
+  <div class="stats-row">
+    <div class="stat-card"><div class="num" id="stat-users">-</div><div class="lbl">登録ユーザー数</div></div>
+    <div class="stat-card"><div class="num" id="stat-rewards">0</div><div class="lbl">今回送った特典数</div></div>
+  </div>
+  <div class="sec-head">
+    <h2>👥 ユーザー一覧</h2>
+    <button class="refresh-btn" onclick="loadUsers()">↻ 更新</button>
+  </div>
+  <table>
+    <thead><tr><th>メールアドレス</th><th>パスワード</th><th>登録日時</th><th>特典を送る</th></tr></thead>
+    <tbody id="user-tbody"><tr class="loading-row"><td colspan="4">読み込み中...</td></tr></tbody>
+  </table>
+</div>
+
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h3>🎁 特典を送る</h3>
+    <p id="modal-target"></p>
+    <div class="char-list" id="char-list"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">キャンセル</button>
+      <button class="btn-send" id="btn-send" onclick="sendReward()" disabled>送信する</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwTmQM4ZUzTbWwleqVtZVXnuaJbz9CsPmJkHZkZskJ2jBu6WekXRTggJXUz3vgMdig0/exec';
+const CHARS = [
+  { id:'black', name:'ブラックくん', rarity:'★', color:'#888', svg:'<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg"><rect x="17" y="38" width="60" height="58" rx="14" fill="#2c1810"/><path d="M77 52 Q97 52 97 68 Q97 84 77 84" fill="none" stroke="#2c1810" stroke-width="9" stroke-linecap="round"/><circle cx="37" cy="63" r="7" fill="white"/><circle cx="59" cy="63" r="7" fill="white"/><circle cx="39" cy="64" r="3.5" fill="#111"/><circle cx="61" cy="64" r="3.5" fill="#111"/><path d="M35 77 Q47 86 61 77" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>' },
+  { id:'latte', name:'ミルクちゃん', rarity:'★', color:'#888', svg:'<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg"><rect x="17" y="38" width="60" height="58" rx="14" fill="#e8d5b7"/><path d="M77 52 Q97 52 97 68 Q97 84 77 84" fill="none" stroke="#e8d5b7" stroke-width="9" stroke-linecap="round"/><ellipse cx="47" cy="45" rx="22" ry="10" fill="white"/><circle cx="37" cy="64" r="7" fill="#7a4a2a"/><circle cx="59" cy="64" r="7" fill="#7a4a2a"/><circle cx="39" cy="65" r="3.5" fill="#111"/><circle cx="61" cy="65" r="3.5" fill="#111"/><path d="M35 77 Q47 86 61 77" fill="none" stroke="#7a4a2a" stroke-width="2.5" stroke-linecap="round"/></svg>' },
+  { id:'cappuccino', name:'カプチくん', rarity:'★★', color:'#c0a020', svg:'<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg"><ellipse cx="50" cy="40" rx="26" ry="13" fill="white"/><ellipse cx="36" cy="36" rx="11" ry="7" fill="white"/><ellipse cx="64" cy="36" rx="11" ry="7" fill="white"/><rect x="17" y="48" width="60" height="50" rx="14" fill="#8B4513"/><path d="M77 58 Q97 58 97 74 Q97 90 77 90" fill="none" stroke="#8B4513" stroke-width="9" stroke-linecap="round"/><circle cx="37" cy="66" r="7" fill="white"/><circle cx="59" cy="66" r="7" fill="white"/><circle cx="39" cy="67" r="3.5" fill="#111"/><circle cx="61" cy="67" r="3.5" fill="#111"/><path d="M35 80 Q47 89 61 80" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>' },
+  { id:'espresso', name:'エス番長', rarity:'★★', color:'#c0a020', svg:'<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg"><rect x="27" y="44" width="52" height="48" rx="13" fill="#1a0a00"/><path d="M79 56 Q96 56 96 70 Q96 84 79 84" fill="none" stroke="#1a0a00" stroke-width="8" stroke-linecap="round"/><ellipse cx="53" cy="92" rx="26" ry="6" fill="#c8a060"/><circle cx="40" cy="63" r="6.5" fill="white"/><circle cx="62" cy="63" r="6.5" fill="white"/><circle cx="40" cy="63" r="4" fill="#111"/><circle cx="62" cy="63" r="4" fill="#111"/><path d="M38 76 Q51 84 64 76" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>' },
+  { id:'macchiato', name:'キャラメルちゃん', rarity:'★★★', color:'#e67e22', svg:'<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg"><rect x="15" y="22" width="66" height="74" rx="16" fill="#f5e6c8"/><path d="M79 36 Q98 36 98 52 Q98 68 79 68" fill="none" stroke="#f5e6c8" stroke-width="9" stroke-linecap="round"/><path d="M19 30 Q35 22 65 28 Q76 32 80 30" fill="none" stroke="white" stroke-width="14" stroke-linecap="round"/><circle cx="37" cy="60" r="7" fill="#7a4a2a"/><circle cx="61" cy="60" r="7" fill="#7a4a2a"/><circle cx="39" cy="61" r="4" fill="#111"/><circle cx="63" cy="61" r="4" fill="#111"/><path d="M34 74 Q49 84 64 74" fill="none" stroke="#7a4a2a" stroke-width="2.5" stroke-linecap="round"/></svg>' },
+  { id:'frappe', name:'フラぺこ', rarity:'★★★', color:'#e67e22', svg:'<svg viewBox="0 0 100 115" xmlns="http://www.w3.org/2000/svg"><ellipse cx="50" cy="24" rx="23" ry="11" fill="white"/><ellipse cx="50" cy="17" rx="17" ry="9" fill="white"/><rect x="59" y="3" width="6" height="42" rx="3" fill="#ff6b6b"/><path d="M20 34 L15 98 Q15 108 50 108 Q85 108 85 98 L80 34 Z" fill="#a8d8f0"/><circle cx="37" cy="82" r="7" fill="#5b9bd5"/><circle cx="61" cy="82" r="7" fill="#5b9bd5"/><circle cx="39" cy="83" r="4" fill="#111"/><circle cx="63" cy="83" r="4" fill="#111"/><path d="M34 95 Q49 105 64 95" fill="none" stroke="#5b9bd5" stroke-width="2.5" stroke-linecap="round"/></svg>' },
+  { id:'jelly', name:'ゼリーのすけ', rarity:'★★★★', color:'#9b59b6', svg:'<svg viewBox="0 0 100 115" xmlns="http://www.w3.org/2000/svg"><path d="M22 40 L18 102 Q18 110 50 110 Q82 110 82 102 L78 40 Z" fill="#d4eaf7" opacity="0.55"/><path d="M25 72 L22 102 Q22 110 50 110 Q78 110 78 102 L75 72 Z" fill="#6b3a2a" opacity="0.75"/><ellipse cx="50" cy="64" rx="23" ry="17" fill="#2c1810"/><ellipse cx="50" cy="58" rx="19" ry="13" fill="#3d2010"/><circle cx="39" cy="61" r="6" fill="#6b4030"/><circle cx="61" cy="61" r="6" fill="#6b4030"/><circle cx="39" cy="61" r="3.5" fill="#111"/><circle cx="61" cy="61" r="3.5" fill="#111"/><path d="M36 72 Q50 81 64 72" fill="none" stroke="#6b4030" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="50" cy="44" rx="21" ry="9" fill="white"/><ellipse cx="50" cy="37" rx="14" ry="7" fill="white"/></svg>' },
+  { id:'master', name:'マスターコーヒー', rarity:'★★★★★', color:'#f39c12', svg:'<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg"><path d="M27 42 L19 26 L38 36 L50 18 L62 36 L81 26 L73 42 Z" fill="#f4a832"/><circle cx="50" cy="20" r="4.5" fill="white"/><rect x="16" y="44" width="68" height="64" rx="17" fill="#d4a017"/><rect x="20" y="48" width="60" height="56" rx="14" fill="#f4c842"/><path d="M80 58 Q100 58 100 74 Q100 90 80 90" fill="none" stroke="#f4c842" stroke-width="9" stroke-linecap="round"/><ellipse cx="50" cy="58" rx="23" ry="9" fill="#8B4513"/><circle cx="37" cy="74" r="7.5" fill="#d4881a"/><circle cx="61" cy="74" r="7.5" fill="#d4881a"/><circle cx="39" cy="75" r="4.5" fill="#111"/><circle cx="63" cy="75" r="4.5" fill="#111"/><circle cx="38" cy="73" r="1.5" fill="white"/><circle cx="62" cy="73" r="1.5" fill="white"/><path d="M33 88 Q50 100 67 88" fill="none" stroke="#d4881a" stroke-width="3" stroke-linecap="round"/></svg>' }
+];
+
+let adminPass = '', rewardTarget = null, pickedChar = null, rewardsSent = 0;
+const $ = id => document.getElementById(id);
+
+function showToast(msg, type='ok') {
+  const t = $('toast'); t.textContent = msg; t.className = 'toast ' + type; t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2800);
+}
+
+async function api(params) {
+  const res = await fetch(GAS_URL + '?' + new URLSearchParams(params));
+  return res.json();
+}
+
+async function adminLogin() {
+  const pass = $('admin-pass').value;
+  if (!pass) return;
+  $('login-err').textContent = '確認中...';
+  try {
+    const r = await api({ action:'getUsers', adminPass: pass });
+    if (r.success) {
+      adminPass = pass;
+      $('login-screen').style.display = 'none';
+      $('main-screen').style.display = 'block';
+      $('admin-info').style.display = 'flex';
+      renderUsers(r.users);
+    } else {
+      $('login-err').textContent = r.error || 'パスワードが違います';
+    }
+  } catch { $('login-err').textContent = '接続エラー。GAS URLを確認してください'; }
+}
+
+async function loadUsers() {
+  $('user-tbody').innerHTML = '<tr class="loading-row"><td colspan="4">読み込み中...</td></tr>';
+  try {
+    const r = await api({ action:'getUsers', adminPass });
+    if (r.success) renderUsers(r.users);
+  } catch { showToast('読み込みエラー', 'err'); }
+}
+
+function renderUsers(users) {
+  $('stat-users').textContent = users.length;
+  if (users.length === 0) {
+    $('user-tbody').innerHTML = '<tr class="loading-row"><td colspan="4">まだユーザーがいません</td></tr>';
+    return;
+  }
+  $('user-tbody').innerHTML = users.map(u => `
+    <tr>
+      <td>${u.email}</td>
+      <td><span class="pw-cell">${u.password}</span></td>
+      <td class="date-cell">${u.registeredAt}</td>
+      <td><button class="send-btn" onclick='openModal(${JSON.stringify(u.email)})'>🎁 特典を送る</button></td>
+    </tr>`).join('');
+}
+
+function openModal(email) {
+  rewardTarget = email; pickedChar = null;
+  $('modal-target').textContent = '送る相手：' + email;
+  $('btn-send').disabled = true;
+  $('char-list').innerHTML = CHARS.map(c => `
+    <div class="char-opt" id="opt-${c.id}" onclick="pickChar('${c.id}')">
+      ${c.svg}
+      <div class="cn">${c.name}</div>
+      <div class="cr" style="color:${c.color}">${c.rarity}</div>
+    </div>`).join('');
+  $('modal').style.display = 'flex';
+}
+
+function pickChar(id) {
+  document.querySelectorAll('.char-opt').forEach(el => el.classList.remove('picked'));
+  document.getElementById('opt-' + id).classList.add('picked');
+  pickedChar = CHARS.find(c => c.id === id);
+  $('btn-send').disabled = false;
+}
+
+function closeModal() { $('modal').style.display = 'none'; rewardTarget = null; pickedChar = null; }
+
+async function sendReward() {
+  if (!rewardTarget || !pickedChar) return;
+  $('btn-send').disabled = true; $('btn-send').textContent = '送信中...';
+  try {
+    const r = await api({ action:'sendReward', adminPass, email: rewardTarget, characterId: pickedChar.id, characterName: pickedChar.name });
+    if (r.success) {
+      showToast(rewardTarget + ' に ' + pickedChar.name + ' を送りました！');
+      closeModal(); rewardsSent++; $('stat-rewards').textContent = rewardsSent;
+    } else { showToast(r.error || '送信失敗', 'err'); }
+  } catch { showToast('接続エラー', 'err'); }
+  $('btn-send').disabled = false; $('btn-send').textContent = '送信する';
+}
+
+function adminLogout() {
+  adminPass = '';
+  $('main-screen').style.display = 'none'; $('admin-info').style.display = 'none';
+  $('login-screen').style.display = 'flex'; $('admin-pass').value = ''; $('login-err').textContent = '';
+}
+
+$('admin-pass').addEventListener('keydown', e => { if (e.key === 'Enter') adminLogin(); });
+</script>
+</body>
+</html>

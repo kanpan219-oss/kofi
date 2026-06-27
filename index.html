@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>☕ コーヒーフレンズ</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --dark: #3d1a00; --mid: #6b3a2a; --light: #c8956c; --cream: #fdf6e3; --gold: #f4a832; }
+    body { background: var(--cream); font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif; min-height: 100vh; max-width: 430px; margin: 0 auto; }
+    .top-header { background: linear-gradient(135deg, var(--dark), var(--mid)); color: var(--cream); padding: 24px 20px 18px; text-align: center; }
+    .top-header h1 { font-size: 26px; letter-spacing: 3px; }
+    .top-header p { font-size: 12px; opacity: 0.75; margin-top: 4px; }
+    #auth-screen { padding: 32px 20px; }
+    .tabs { display: flex; border-radius: 12px; overflow: hidden; border: 2px solid var(--mid); margin-bottom: 24px; }
+    .tab-btn { flex: 1; padding: 12px; border: none; background: white; color: var(--mid); font-size: 15px; cursor: pointer; font-family: inherit; }
+    .tab-btn.active { background: var(--mid); color: white; font-weight: bold; }
+    .form { display: flex; flex-direction: column; gap: 14px; }
+    .form input { padding: 14px 16px; border: 2px solid var(--light); border-radius: 12px; font-size: 16px; font-family: inherit; background: white; color: var(--dark); outline: none; }
+    .form input:focus { border-color: var(--mid); }
+    .btn { padding: 14px; background: linear-gradient(135deg, var(--mid), var(--dark)); color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; font-family: inherit; }
+    .msg { padding: 10px 14px; border-radius: 8px; font-size: 13px; text-align: center; display: none; }
+    .msg.err { background: #fde8e8; color: #c0392b; }
+    .msg.ok { background: #e8f8e8; color: #27ae60; }
+    #game-screen { display: none; padding-bottom: 40px; }
+    .game-header { background: linear-gradient(135deg, var(--dark), var(--mid)); color: var(--cream); padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; }
+    .game-header span { font-size: 13px; opacity: .85; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .logout-btn { background: rgba(255,255,255,.18); color: white; border: 1px solid rgba(255,255,255,.4); border-radius: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer; font-family: inherit; }
+    .sec-title { padding: 18px 18px 10px; font-size: 17px; color: var(--dark); font-weight: bold; border-bottom: 2px solid var(--light); }
+    .char-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 14px; }
+    .char-card { background: white; border-radius: 16px; padding: 14px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.07); border: 2px solid transparent; }
+    .char-card.owned { border-color: var(--gold); box-shadow: 0 2px 14px rgba(244,168,50,.28); }
+    .char-card.locked { opacity: .35; filter: grayscale(1); }
+    .char-card svg { width: 84px; height: 84px; }
+    .char-name { font-size: 13px; font-weight: bold; color: var(--dark); margin-top: 6px; }
+    .char-rarity { font-size: 12px; margin-top: 2px; }
+    .char-desc { font-size: 10px; color: #999; margin-top: 4px; line-height: 1.5; }
+    .char-badge { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 20px; font-size: 11px; }
+    .char-badge.owned { background: var(--gold); color: white; }
+    .char-badge.locked { background: #eee; color: #aaa; }
+    .rewards-wrap { padding: 10px 14px 0; }
+    .reward-row { background: white; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+    .reward-name { font-size: 14px; font-weight: bold; color: var(--dark); }
+    .reward-date { font-size: 11px; color: #aaa; margin-top: 2px; }
+    .empty { text-align: center; color: #bbb; font-size: 14px; padding: 24px; }
+    .overlay { position: fixed; inset: 0; background: rgba(61,26,0,.65); display: none; align-items: center; justify-content: center; z-index: 99; }
+    .spinner { width: 48px; height: 48px; border: 4px solid rgba(255,255,255,.3); border-top-color: white; border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+<div class="overlay" id="overlay"><div class="spinner"></div></div>
+<div class="top-header">
+  <h1>☕ コーヒーフレンズ</h1>
+  <p>コーヒーキャラクターを集めよう！</p>
+</div>
+<div id="auth-screen">
+  <div class="tabs">
+    <button class="tab-btn active" id="t-login" onclick="tab('login')">ログイン</button>
+    <button class="tab-btn" id="t-register" onclick="tab('register')">新規登録</button>
+  </div>
+  <div class="form" id="f-login">
+    <input type="email" id="l-email" placeholder="メールアドレス">
+    <input type="password" id="l-pass" placeholder="パスワード">
+    <div class="msg" id="l-msg"></div>
+    <button class="btn" onclick="login()">ログイン</button>
+  </div>
+  <div class="form" id="f-register" style="display:none">
+    <input type="email" id="r-email" placeholder="メールアドレス">
+    <input type="password" id="r-pass" placeholder="パスワード（4文字以上）">
+    <div class="msg" id="r-msg"></div>
+    <button class="btn" onclick="register()">登録する</button>
+  </div>
+</div>
+<div id="game-screen">
+  <div class="game-header">
+    <span id="g-email"></span>
+    <button class="logout-btn" onclick="logout()">ログアウト</button>
+  </div>
+  <div class="sec-title">🎴 キャラクター図鑑</div>
+  <div class="char-grid" id="char-grid"></div>
+  <div class="sec-title">🎁 受け取った特典</div>
+  <div class="rewards-wrap" id="rewards-wrap"></div>
+</div>
+<script>
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwTmQM4ZUzTbWwleqVtZVXnuaJbz9CsPmJkHZkZskJ2jBu6WekXRTggJXUz3vgMdig0/exec';
+const CHARS = [
+  { id:'black', name:'ブラックくん', rarity:'★', color:'#888', desc:'コーヒーの王道。\nシンプルイズベスト。', svg:'<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg"><path d="M30 35 Q30 24 40 21 Q50 19 60 21 Q70 24 70 35" fill="none" stroke="#bbb" stroke-width="2.5" stroke-linecap="round"/><path d="M37 30 Q37 20 44 17" fill="none" stroke="#bbb" stroke-width="2" stroke-linecap="round"/><path d="M57 28 Q57 18 64 15" fill="none" stroke="#bbb" stroke-width="2" stroke-linecap="round"/><rect x="17" y="38" width="60" height="58" rx="14" fill="#2c1810"/><path d="M77 52 Q97 52 97 68 Q97 84 77 84" fill="none" stroke="#2c1810" stroke-width="9" stroke-linecap="round"/><circle cx="37" cy="63" r="7" fill="white"/><circle cx="59" cy="63" r="7" fill="white"/><circle cx="39" cy="64" r="3.5" fill="#111"/><circle cx="61" cy="64" r="3.5" fill="#111"/><circle cx="40" cy="62" r="1.2" fill="white"/><circle cx="62" cy="62" r="1.2" fill="white"/><path d="M35 77 Q47 86 61 77" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>' },
+  { id:'latte', name:'ミルクちゃん', rarity:'★', color:'#888', desc:'やさしいミルクの香り。\nみんなに愛されるラテ。', svg:'<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg"><path d="M30 36 Q30 25 40 22 Q50 20 60 22 Q70 25 70 36" fill="none" stroke="#ddd" stroke-width="2.5" stroke-linecap="round"/><path d="M42 31 Q42 21 50 18" fill="none" stroke="#ddd" stroke-width="2" stroke-linecap="round"/><rect x="17" y="38" width="60" height="58" rx="14" fill="#e8d5b7"/><path d="M77 52 Q97 52 97 68 Q97 84 77 84" fill="none" stroke="#e8d5b7" stroke-width="9" stroke-linecap="round"/><ellipse cx="47" cy="45" rx="22" ry="10" fill="white"/><path d="M33 45 Q40 38 47 45 Q54 38 61 45" fill="white"/><circle cx="37" cy="64" r="7" fill="#7a4a2a"/><circle cx="59" cy="64" r="7" fill="#7a4a2a"/><circle cx="39" cy="65" r="3.5" fill="#111"/><circle cx="61" cy="65" r="3.5" fill="#111"/><circle cx="40" cy="63" r="1.2" fill="white"/><circle cx="62" cy="63" r="1.2" fill="white"/><path d="M35 77 Q47 86 61 77" fill="none" stroke="#7a4a2a" stroke-width="2.5" stroke-linecap="round"/></svg>' },
+  { id:'cappuccino', name:'カプチくん', rarity:'★★', color:'#c0a020', desc:'ふわふわ泡が自慢！\n見た目も味も一流。', svg:'<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg"><ellipse cx="50" cy="40" rx="26" ry="13" fill="white"/><ellipse cx="36" cy="36" rx="11" ry="7" fill="white"/><ellipse cx="64" cy="36" rx="11" ry="7" fill="white"/><ellipse cx="50" cy="30" rx="9" ry="6" fill="white"/><rect x="17" y="48" width="60" height="50" rx="14" fill="#8B4513"/><path d="M77 58 Q97 58 97 74 Q97 90 77 90" fill="none" stroke="#8B4513" stroke-width="9" stroke-linecap="round"/><circle cx="37" cy="66" r="7" fill="white"/><circle cx="59" cy="66" r="7" fill="white"/><circle cx="39" cy="67" r="3.5" fill="#111"/><circle cx="61" cy="67" r="3.5" fill="#111"/><path d="M35 80 Q47 89 61 80" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>' },
+  { id:'espresso', name:'エス番長', rarity:'★★', color:'#c0a020', desc:'小さいけど超濃い！\n本格派の苦みが武器。', svg:'<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg"><path d="M37 40 Q37 30 47 26 Q53 24 63 26 Q73 30 73 40" fill="none" stroke="#aaa" stroke-width="2" stroke-linecap="round"/><rect x="27" y="44" width="52" height="48" rx="13" fill="#1a0a00"/><path d="M79 56 Q96 56 96 70 Q96 84 79 84" fill="none" stroke="#1a0a00" stroke-width="8" stroke-linecap="round"/><ellipse cx="53" cy="92" rx="26" ry="6" fill="#c8a060"/><circle cx="40" cy="63" r="6.5" fill="white"/><circle cx="62" cy="63" r="6.5" fill="white"/><circle cx="40" cy="63" r="4" fill="#111"/><circle cx="62" cy="63" r="4" fill="#111"/><line x1="34" y1="57" x2="46" y2="59" stroke="#555" stroke-width="2" stroke-linecap="round"/><line x1="70" y1="57" x2="58" y2="59" stroke="#555" stroke-width="2" stroke-linecap="round"/><path d="M38 76 Q51 84 64 76" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>' },
+  { id:'macchiato', name:'キャラメルちゃん', rarity:'★★★', color:'#e67e22', desc:'あまーいキャラメルが\nたっぷり。ちょっと照れ屋。', svg:'<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg"><rect x="15" y="22" width="66" height="74" rx="16" fill="#f5e6c8"/><path d="M79 36 Q98 36 98 52 Q98 68 79 68" fill="none" stroke="#f5e6c8" stroke-width="9" stroke-linecap="round"/><path d="M19 30 Q35 22 65 28 Q76 32 80 30" fill="none" stroke="white" stroke-width="14" stroke-linecap="round"/><circle cx="37" cy="60" r="7" fill="#7a4a2a"/><circle cx="61" cy="60" r="7" fill="#7a4a2a"/><circle cx="39" cy="61" r="4" fill="#111"/><circle cx="63" cy="61" r="4" fill="#111"/><circle cx="38" cy="59" r="1.5" fill="white"/><circle cx="62" cy="59" r="1.5" fill="white"/><path d="M34 74 Q49 84 64 74" fill="none" stroke="#7a4a2a" stroke-width="2.5" stroke-linecap="round"/><circle cx="28" cy="64" r="5" fill="#ffb3ba" opacity="0.5"/><circle cx="70" cy="64" r="5" fill="#ffb3ba" opacity="0.5"/></svg>' },
+  { id:'frappe', name:'フラぺこ', rarity:'★★★', color:'#e67e22', desc:'ひんやり冷たくて甘い！\n夏もふわふわ元気いっぱい。', svg:'<svg viewBox="0 0 100 115" xmlns="http://www.w3.org/2000/svg"><ellipse cx="50" cy="24" rx="23" ry="11" fill="white"/><ellipse cx="50" cy="17" rx="17" ry="9" fill="white"/><ellipse cx="50" cy="11" rx="11" ry="7" fill="white"/><rect x="59" y="3" width="6" height="42" rx="3" fill="#ff6b6b"/><path d="M20 34 L15 98 Q15 108 50 108 Q85 108 85 98 L80 34 Z" fill="#a8d8f0"/><circle cx="37" cy="82" r="7" fill="#5b9bd5"/><circle cx="61" cy="82" r="7" fill="#5b9bd5"/><circle cx="39" cy="83" r="4" fill="#111"/><circle cx="63" cy="83" r="4" fill="#111"/><circle cx="38" cy="81" r="1.5" fill="white"/><circle cx="62" cy="81" r="1.5" fill="white"/><path d="M34 95 Q49 105 64 95" fill="none" stroke="#5b9bd5" stroke-width="2.5" stroke-linecap="round"/><circle cx="27" cy="86" r="6" fill="#ffb3ba" opacity="0.55"/><circle cx="71" cy="86" r="6" fill="#ffb3ba" opacity="0.55"/></svg>' },
+  { id:'jelly', name:'ゼリーのすけ', rarity:'★★★★', color:'#9b59b6', desc:'ぷるぷる不思議な存在感。\nレアの中のレア！', svg:'<svg viewBox="0 0 100 115" xmlns="http://www.w3.org/2000/svg"><path d="M22 40 L18 102 Q18 110 50 110 Q82 110 82 102 L78 40 Z" fill="#d4eaf7" opacity="0.55"/><path d="M22 40 L18 102 Q18 110 50 110 Q82 110 82 102 L78 40 Z" fill="none" stroke="#a8d8f0" stroke-width="2.5"/><path d="M25 72 L22 102 Q22 110 50 110 Q78 110 78 102 L75 72 Z" fill="#6b3a2a" opacity="0.75"/><ellipse cx="50" cy="64" rx="23" ry="17" fill="#2c1810"/><ellipse cx="50" cy="58" rx="19" ry="13" fill="#3d2010"/><circle cx="39" cy="61" r="6" fill="#6b4030"/><circle cx="61" cy="61" r="6" fill="#6b4030"/><circle cx="39" cy="61" r="3.5" fill="#111"/><circle cx="61" cy="61" r="3.5" fill="#111"/><circle cx="38" cy="59" r="1.2" fill="white"/><circle cx="60" cy="59" r="1.2" fill="white"/><path d="M36 72 Q50 81 64 72" fill="none" stroke="#6b4030" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="50" cy="44" rx="21" ry="9" fill="white"/><ellipse cx="50" cy="37" rx="14" ry="7" fill="white"/><ellipse cx="50" cy="31" rx="8" ry="5" fill="white"/></svg>' },
+  { id:'master', name:'マスターコーヒー', rarity:'★★★★★', color:'#f39c12', desc:'伝説のコーヒーキャラ。\nあなたは選ばれし者！', svg:'<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="68" r="44" fill="#f4a832" opacity="0.12"/><path d="M27 42 L19 26 L38 36 L50 18 L62 36 L81 26 L73 42 Z" fill="#f4a832"/><path d="M27 42 L73 42" stroke="#d4881a" stroke-width="2.5"/><circle cx="50" cy="20" r="4.5" fill="white"/><circle cx="29" cy="30" r="3.5" fill="white"/><circle cx="71" cy="30" r="3.5" fill="white"/><rect x="16" y="44" width="68" height="64" rx="17" fill="#d4a017"/><rect x="20" y="48" width="60" height="56" rx="14" fill="#f4c842"/><path d="M80 58 Q100 58 100 74 Q100 90 80 90" fill="none" stroke="#f4c842" stroke-width="9" stroke-linecap="round"/><ellipse cx="50" cy="58" rx="23" ry="9" fill="#8B4513"/><ellipse cx="50" cy="55" rx="19" ry="7" fill="#6b3a2a"/><circle cx="37" cy="74" r="7.5" fill="#d4881a"/><circle cx="61" cy="74" r="7.5" fill="#d4881a"/><circle cx="39" cy="75" r="4.5" fill="#111"/><circle cx="63" cy="75" r="4.5" fill="#111"/><circle cx="38" cy="73" r="1.5" fill="white"/><circle cx="62" cy="73" r="1.5" fill="white"/><path d="M33 88 Q50 100 67 88" fill="none" stroke="#d4881a" stroke-width="3" stroke-linecap="round"/></svg>' }
+];
+
+let me = null;
+const $ = id => document.getElementById(id);
+const loading = show => { $('overlay').style.display = show ? 'flex' : 'none'; };
+
+function showMsg(id, text, type) {
+  const el = $(id); el.textContent = text; el.className = 'msg ' + type; el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 4000);
+}
+
+async function api(params) {
+  const res = await fetch(GAS_URL + '?' + new URLSearchParams(params));
+  return res.json();
+}
+
+function tab(t) {
+  $('f-login').style.display = t === 'login' ? 'flex' : 'none';
+  $('f-register').style.display = t === 'register' ? 'flex' : 'none';
+  $('t-login').className = 'tab-btn' + (t === 'login' ? ' active' : '');
+  $('t-register').className = 'tab-btn' + (t === 'register' ? ' active' : '');
+}
+
+async function login() {
+  const email = $('l-email').value.trim(), pass = $('l-pass').value;
+  if (!email || !pass) return showMsg('l-msg', '入力してください', 'err');
+  loading(true);
+  try {
+    const r = await api({ action:'login', email, password: pass });
+    if (r.success) { me = { email }; localStorage.setItem('cfUser', email); await showGame(); }
+    else showMsg('l-msg', r.error, 'err');
+  } catch { showMsg('l-msg', '接続エラー', 'err'); }
+  loading(false);
+}
+
+async function register() {
+  const email = $('r-email').value.trim(), pass = $('r-pass').value;
+  if (!email || !pass) return showMsg('r-msg', '入力してください', 'err');
+  if (pass.length < 4) return showMsg('r-msg', 'パスワードは4文字以上', 'err');
+  loading(true);
+  try {
+    const r = await api({ action:'register', email, password: pass });
+    if (r.success) { showMsg('r-msg', '登録完了！ログインしてください', 'ok'); setTimeout(() => tab('login'), 1600); }
+    else showMsg('r-msg', r.error, 'err');
+  } catch { showMsg('r-msg', '接続エラー', 'err'); }
+  loading(false);
+}
+
+async function showGame() {
+  $('auth-screen').style.display = 'none'; $('game-screen').style.display = 'block';
+  $('g-email').textContent = me.email;
+  loading(true);
+  try {
+    const r = await api({ action:'getRewards', email: me.email });
+    const owned = new Set((r.rewards || []).map(x => x.characterId));
+    renderChars(owned); renderRewards(r.rewards || []);
+  } catch { renderChars(new Set()); renderRewards([]); }
+  loading(false);
+}
+
+function renderChars(owned) {
+  $('char-grid').innerHTML = CHARS.map(c => `
+    <div class="char-card ${owned.has(c.id) ? 'owned' : 'locked'}">
+      ${c.svg}
+      <div class="char-name">${c.name}</div>
+      <div class="char-rarity" style="color:${c.color}">${c.rarity}</div>
+      <div class="char-desc">${c.desc.replace(/\n/g,'<br>')}</div>
+      <span class="char-badge ${owned.has(c.id) ? 'owned' : 'locked'}">${owned.has(c.id) ? '✓ 所持中' : '未入手'}</span>
+    </div>`).join('');
+}
+
+function renderRewards(rewards) {
+  $('rewards-wrap').innerHTML = rewards.length === 0
+    ? '<div class="empty">まだ特典はありません ☕</div>'
+    : rewards.map(r => `<div class="reward-row"><div style="font-size:22px">🎁</div><div><div class="reward-name">${r.characterName}</div><div class="reward-date">${r.sentAt}</div></div></div>`).join('');
+}
+
+function logout() {
+  me = null; localStorage.removeItem('cfUser');
+  $('game-screen').style.display = 'none'; $('auth-screen').style.display = 'block';
+}
+
+window.addEventListener('load', async () => {
+  const saved = localStorage.getItem('cfUser');
+  if (saved) { me = { email: saved }; await showGame(); }
+});
+</script>
+</body>
+</html>
